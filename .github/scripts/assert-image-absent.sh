@@ -16,6 +16,6 @@ TOKEN="$(printf '%s' "$TOKEN_JSON" | jq -er '.token | select(type == "string" an
 STATUS="$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" | curl --config - --silent --show-error --head --header "Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json" --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 30 "https://ghcr.io/v2/${IMAGE#ghcr.io/}/manifests/${TAG}")"
 case "$STATUS" in
     404) echo "Unpublished image tag confirmed: $IMAGE:$TAG" ;;
-    200) echo 'Refusing to overwrite an existing image tag.' >&2; exit 1 ;;
+    200) echo 'Refusing to overwrite an existing image tag.' >&2; exit 3 ;;
     *) echo "Unable to establish tag absence (HTTP $STATUS); refusing publication." >&2; exit 1 ;;
 esac

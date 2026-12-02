@@ -182,7 +182,7 @@ else
     printf '%s' "${REGISTRY_STATUS:-404}"
 fi
 SH);
-        foreach (['404' => 0, '200' => 1, '403' => 1, '500' => 1] as $status => $expected) {
+        foreach (['404' => 0, '200' => 3, '403' => 1, '500' => 1] as $status => $expected) {
             $process = $this->runCommand(['bash', $this->root().'/.github/scripts/assert-image-absent.sh', 'ghcr.io/example/app', 'V0.1.0'], [
                 'GHCR_USERNAME' => 'test', 'GHCR_TOKEN' => 'test_only', 'REGISTRY_STATUS' => (string) $status,
             ]);

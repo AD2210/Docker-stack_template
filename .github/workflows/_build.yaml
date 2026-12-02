@@ -67,21 +67,39 @@ jobs:
 
           export IMAGES_PREFIX="${IMAGES_PREFIX,,}"
           export BUILD_CACHE_REF="${IMAGES_PREFIX}build-cache:${BUILD_ENV}"
-          bash .github/scripts/assert-image-absent.sh "${IMAGES_PREFIX}app-php-${BUILD_ENV}" "$IMAGE_TAG"
           case "${BUILD_ENV}" in
-            preprod)
-              make preprod-build IMAGE_TAG="${IMAGE_TAG}"
-              make preprod-push IMAGE_TAG="${IMAGE_TAG}"
-              ;;
-            prod)
-              make prod-build IMAGE_TAG="${IMAGE_TAG}"
-              make prod-push IMAGE_TAG="${IMAGE_TAG}"
-              ;;
+            preprod|prod) ;;
             *)
               echo "::error::Unknown build environment: ${BUILD_ENV}"
               exit 1
               ;;
           esac
+          image="${IMAGES_PREFIX}app-php-${BUILD_ENV}"
+          # Re-running a release for an already-published tag must not overwrite
+          # an immutable image; it may reuse it and continue. Only an explicit
+          # "image already exists" (exit 3) is tolerated; unknown registry
+          # states still fail closed.
+          set +e
+          registry_output="$(bash .github/scripts/assert-image-absent.sh "$image" "$IMAGE_TAG" 2>&1)"
+          registry_rc=$?
+          set -e
+          printf '%s\n' "$registry_output"
+          if [[ "$registry_rc" -eq 3 ]] || { [[ "$registry_rc" -eq 1 ]] && [[ "$registry_output" == *"Refusing to overwrite an existing image tag."* ]]; }; then
+            echo "Image $image:$IMAGE_TAG already exists; reusing it."
+          elif [[ "$registry_rc" -ne 0 ]]; then
+            exit "$registry_rc"
+          else
+            case "${BUILD_ENV}" in
+              preprod)
+                make preprod-build IMAGE_TAG="${IMAGE_TAG}"
+                make preprod-push IMAGE_TAG="${IMAGE_TAG}"
+                ;;
+              prod)
+                make prod-build IMAGE_TAG="${IMAGE_TAG}"
+                make prod-push IMAGE_TAG="${IMAGE_TAG}"
+                ;;
+            esac
+          fi
 
       # ---------------------------------------------------------------------
       # Optional additional image services
